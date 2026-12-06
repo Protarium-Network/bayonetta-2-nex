@@ -5,7 +5,7 @@ import (
 	"os"
 	"strconv"
 
-	nexgo "github.com/PretendoNetwork/nex-go/v2"
+	nex "github.com/PretendoNetwork/nex-go/v2"
 	"github.com/PretendoNetwork/nex-go/v2/types"
 	commonNattraversal "github.com/PretendoNetwork/nex-protocols-common-go/v2/nat-traversal"
 	commonSecure "github.com/PretendoNetwork/nex-protocols-common-go/v2/secure-connection"
@@ -24,27 +24,23 @@ import (
 	"github.com/Protarium-Network/bayonetta-2-nex/globals"
 )
 
-var SecureServer *nexgo.PRUDPServer
-var SecureEndpoint *nexgo.PRUDPEndPoint
-
 func StartSecureServer() {
-	SecureServer = nexgo.NewPRUDPServer()
+	globals.SecureServer = nex.NewPRUDPServer()
 
-	SecureServer.PRUDPV1Settings.LegacyConnectionSignature = globals.LegacyConnectionSignature
+	globals.SecureServer.PRUDPV1Settings.LegacyConnectionSignature = globals.LegacyConnectionSignature
 
-	SecureServer.LibraryVersions.SetDefault(nexgo.NewLibraryVersion(globals.NEXMajor, globals.NEXMinor, globals.NEXPatch))
-	SecureServer.AccessKey = globals.AccessKey
+	globals.SecureServer.LibraryVersions.SetDefault(nex.NewLibraryVersion(globals.NEXMajor, globals.NEXMinor, globals.NEXPatch))
+	globals.SecureServer.AccessKey = globals.AccessKey
 
-	SecureEndpoint = nexgo.NewPRUDPEndPoint(1)
-	SecureEndpoint.IsSecureEndPoint = true
-	SecureEndpoint.ServerAccount = globals.SecureServerAccount
-	SecureEndpoint.AccountDetailsByPID = globals.AccountDetailsByPID
-	SecureEndpoint.AccountDetailsByUsername = globals.AccountDetailsByUsername
+	globals.SecureEndpoint = nex.NewPRUDPEndPoint(1)
+	globals.SecureEndpoint.IsSecureEndPoint = true
+	globals.SecureEndpoint.ServerAccount = globals.SecureServerAccount
+	globals.SecureEndpoint.AccountDetailsByPID = globals.AccountDetailsByPID
+	globals.SecureEndpoint.AccountDetailsByUsername = globals.AccountDetailsByUsername
 
-	SecureServer.BindPRUDPEndPoint(SecureEndpoint)
-	globals.SecureEndpoint = SecureEndpoint
+	globals.SecureServer.BindPRUDPEndPoint(globals.SecureEndpoint)
 
-	SecureEndpoint.OnData(func(packet nexgo.PacketInterface) {
+	globals.SecureEndpoint.OnData(func(packet nex.PacketInterface) {
 		request := packet.RMCMessage()
 		if request == nil {
 			return
@@ -57,16 +53,16 @@ func StartSecureServer() {
 			request.MethodID)
 	})
 
-	SecureEndpoint.OnConnectionEnded(func(connection *nexgo.PRUDPConnection) {
+	globals.SecureEndpoint.OnConnectionEnded(func(connection *nex.PRUDPConnection) {
 		fmt.Printf("[NAN Secure] PID=%d disconnected\n", uint64(connection.PID()))
 	})
 
-	SecureEndpoint.OnError(func(err *nexgo.Error) {
+	globals.SecureEndpoint.OnError(func(err *nex.Error) {
 		globals.Logger.Errorf("[NAN Secure] %v", err)
 	})
 
 	secureProtocol := secure.NewProtocol()
-	SecureEndpoint.RegisterServiceProtocol(secureProtocol)
+	globals.SecureEndpoint.RegisterServiceProtocol(secureProtocol)
 
 	secureCommon := commonSecure.NewCommonProtocol(secureProtocol)
 	secureCommon.EnableInsecureRegister()
@@ -103,5 +99,5 @@ func StartSecureServer() {
 	}
 
 	globals.Logger.Successf("[NAN] Secure server listening on UDP %d", port)
-	SecureServer.Listen(port)
+	globals.SecureServer.Listen(port)
 }

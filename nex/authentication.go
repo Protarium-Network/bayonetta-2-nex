@@ -13,35 +13,32 @@ import (
 	"github.com/Protarium-Network/bayonetta-2-nex/globals"
 )
 
-var AuthenticationServer *nex.PRUDPServer
-var AuthenticationEndpoint *nex.PRUDPEndPoint
-
 func StartAuthenticationServer() {
-	AuthenticationServer = nex.NewPRUDPServer()
+	globals.AuthenticationServer = nex.NewPRUDPServer()
 
 	// Wrong value = 106-0502 / endless CONNECT retransmit. Most 3.4.13 titles
 	// on this stack need false; flip with PN_WO3_LEGACY_SIGNATURE=1.
-	AuthenticationServer.PRUDPV1Settings.LegacyConnectionSignature = globals.LegacyConnectionSignature
+	globals.AuthenticationServer.PRUDPV1Settings.LegacyConnectionSignature = globals.LegacyConnectionSignature
 
-	AuthenticationEndpoint = nex.NewPRUDPEndPoint(1)
-	AuthenticationEndpoint.ServerAccount = globals.AuthenticationServerAccount
-	AuthenticationEndpoint.AccountDetailsByPID = globals.AccountDetailsByPID
-	AuthenticationEndpoint.AccountDetailsByUsername = globals.AccountDetailsByUsername
-	AuthenticationServer.BindPRUDPEndPoint(AuthenticationEndpoint)
+	globals.AuthenticationEndpoint = nex.NewPRUDPEndPoint(1)
+	globals.AuthenticationEndpoint.ServerAccount = globals.AuthenticationServerAccount
+	globals.AuthenticationEndpoint.AccountDetailsByPID = globals.AccountDetailsByPID
+	globals.AuthenticationEndpoint.AccountDetailsByUsername = globals.AccountDetailsByUsername
+	globals.AuthenticationServer.BindPRUDPEndPoint(globals.AuthenticationEndpoint)
 
-	AuthenticationServer.LibraryVersions.SetDefault(nex.NewLibraryVersion(globals.NEXMajor, globals.NEXMinor, globals.NEXPatch))
-	AuthenticationServer.AccessKey = globals.AccessKey
+	globals.AuthenticationServer.LibraryVersions.SetDefault(nex.NewLibraryVersion(globals.NEXMajor, globals.NEXMinor, globals.NEXPatch))
+	globals.AuthenticationServer.AccessKey = globals.AccessKey
 
 	// UseStructureHeader=True if the NEX version is lower than 3.3.0
 	if globals.NEXMajor < 3 {
-		AuthenticationServer.ByteStreamSettings.UseStructureHeader = true
+		globals.AuthenticationServer.ByteStreamSettings.UseStructureHeader = true
 	} else if globals.NEXMajor == 3 && globals.NEXMinor < 3 {
-		AuthenticationServer.ByteStreamSettings.UseStructureHeader = true
+		globals.AuthenticationServer.ByteStreamSettings.UseStructureHeader = true
 	} else {
-		AuthenticationServer.ByteStreamSettings.UseStructureHeader = false
+		globals.AuthenticationServer.ByteStreamSettings.UseStructureHeader = false
 	}
 
-	AuthenticationEndpoint.OnData(func(packet nex.PacketInterface) {
+	globals.AuthenticationEndpoint.OnData(func(packet nex.PacketInterface) {
 		request := packet.RMCMessage()
 		if request == nil {
 			return
@@ -50,16 +47,8 @@ func StartAuthenticationServer() {
 		fmt.Printf("[NAN Auth] PID=%d protocol=0x%02X method=0x%02X\n", pid, request.ProtocolID, request.MethodID)
 	})
 
-	registerAuthenticationServerProtocols()
-
-	port, _ := strconv.Atoi(os.Getenv("PN_BNT_AUTH_PORT"))
-	globals.Logger.Successf("[NAN] Authentication server listening on UDP %d", port)
-	AuthenticationServer.Listen(port)
-}
-
-func registerAuthenticationServerProtocols() {
 	ticketGrantingProtocol := ticket_granting.NewProtocol()
-	AuthenticationEndpoint.RegisterServiceProtocol(ticketGrantingProtocol)
+	globals.AuthenticationEndpoint.RegisterServiceProtocol(ticketGrantingProtocol)
 	commonTicketGrantingProtocol := common_ticket_granting.NewCommonProtocol(ticketGrantingProtocol)
 
 	securePort, _ := strconv.Atoi(os.Getenv("PN_BNT_SECURE_PORT"))
@@ -83,6 +72,10 @@ func registerAuthenticationServerProtocols() {
 
 	commonTicketGrantingProtocol.ValidateLoginData = globals.ValidateLoginData
 	commonTicketGrantingProtocol.SecureStationURL = secureStationURL
-	commonTicketGrantingProtocol.BuildName = types.NewString("")
+	commonTicketGrantingProtocol.BuildName = types.NewString(globals.BuildName)
 	commonTicketGrantingProtocol.SecureServerAccount = globals.SecureServerAccount
+
+	port, _ := strconv.Atoi(os.Getenv("PN_BNT_AUTH_PORT"))
+	globals.Logger.Successf("[NAN] Authentication server listening on UDP %d", port)
+	globals.AuthenticationServer.Listen(port)
 }
