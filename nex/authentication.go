@@ -32,9 +32,14 @@ func StartAuthenticationServer() {
 	AuthenticationServer.LibraryVersions.SetDefault(nex.NewLibraryVersion(globals.NEXMajor, globals.NEXMinor, globals.NEXPatch))
 	AuthenticationServer.AccessKey = globals.AccessKey
 
-	// Structure headers (version + length prefix on each structure) are used
-	// by games running NEX 3.5.0 or later. Set to false for older NEX versions.
-	AuthenticationServer.ByteStreamSettings.UseStructureHeader = true
+	// UseStructureHeader=True if the NEX version is lower than 3.3.0
+	if globals.NEXMajor < 3 {
+		AuthenticationServer.ByteStreamSettings.UseStructureHeader = true
+	} else if globals.NEXMajor == 3 && globals.NEXMinor < 3 {
+		AuthenticationServer.ByteStreamSettings.UseStructureHeader = true
+	} else {
+		AuthenticationServer.ByteStreamSettings.UseStructureHeader = false
+	}
 
 	AuthenticationEndpoint.OnData(func(packet nex.PacketInterface) {
 		request := packet.RMCMessage()
