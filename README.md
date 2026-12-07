@@ -10,7 +10,7 @@ same stack as this org's other servers.
 |-----------------|-------|
 | Game server ID  | `10172600` |
 | Access key      | `fd40a3cc` |
-| NEX SDK version | `3.5.2` |
+| NEX Library version | `3.5.2` |
 
 ## License
 
